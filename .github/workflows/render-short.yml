@@ -2,9 +2,13 @@ name: Render Finance Short
 on:
   workflow_dispatch:
     inputs:
+      draft_json:
+        description: Structured draft JSON sent automatically from Make; leave blank for manual inputs
+        required: false
+        type: string
       headline:
         description: On-screen headline
-        required: true
+        required: false
         default: "Why Your Salary Disappears Before Month-End"
         type: string
       script:
@@ -48,6 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      SHORT_DRAFT_JSON: ${{ github.event.inputs.draft_json }}
       SHORT_HEADLINE: ${{ github.event.inputs.headline }}
       SHORT_SCRIPT: ${{ github.event.inputs.script }}
       SHORT_LANGUAGE: ${{ github.event.inputs.language }}
@@ -70,27 +75,7 @@ jobs:
             echo "Piper install failed; renderer will use eSpeak fallback."
           fi
       - name: Prepare render inputs
-        shell: bash
-        run: |
-          HEADLINE="${SHORT_HEADLINE:-Why Your Salary Disappears Before Month-End}"
-          LANGUAGE="${SHORT_LANGUAGE:-en-IN}"
-          FILENAME="${SHORT_FILENAME:-salary-month-end}"
-          if [ -n "$SHORT_SCRIPT" ]; then
-            printf '%s' "$SHORT_SCRIPT" > output-script.txt
-          else
-            cp video-engine/sample-script.txt output-script.txt
-          fi
-          echo "RENDER_HEADLINE=$HEADLINE" >> "$GITHUB_ENV"
-          echo "RENDER_LANGUAGE=$LANGUAGE" >> "$GITHUB_ENV"
-          echo "RENDER_FILENAME=$FILENAME" >> "$GITHUB_ENV"
-          DESCRIPTION="${SHORT_DESCRIPTION:-Finance education for India. For educational purposes only; not personalised investment advice.}"
-          SOURCES="${SHORT_SOURCES:-}"
-          SHEET_ROW="${SHORT_SHEET_ROW:-}"
-          {
-            echo "RENDER_DESCRIPTION=$DESCRIPTION"
-            echo "RENDER_SOURCES=$SOURCES"
-            echo "RENDER_SHEET_ROW=$SHEET_ROW"
-          } >> "$GITHUB_ENV"
+        run: python video-engine/prepare_inputs.py
       - name: Download Indian voice model
         shell: bash
         run: |
