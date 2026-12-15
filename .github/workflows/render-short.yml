@@ -8,15 +8,17 @@ on:
         default: "Why Your Salary Disappears Before Month-End"
         type: string
       script:
-        description: Complete narration script
-        required: true
+        description: Complete narration script (leave blank for sample)
+        required: false
         type: string
       language:
         description: Narration language
         required: true
         default: en-IN
         type: choice
-        options: [en-IN, hi-IN]
+        options:
+          - en-IN
+          - hi-IN
       filename:
         description: Output MP4 filename
         required: true
@@ -34,10 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SHORT_HEADLINE: ${{ github.event.inputs.headline || 'Why Your Salary Disappears Before Month-End' }}
-      SHORT_SCRIPT: ${{ github.event.inputs.script || 'Your salary arrives, but somehow your account is almost empty before the month ends. The problem may not be your income. It may be the order in which you use it. First, list your fixed bills. Next, set a weekly spending limit for food, travel and shopping. Then move a small amount into savings on payday, before spending begins. Track every payment for seven days. You may discover subscriptions and small purchases quietly draining your money. Start with one change this month: pay yourself first, even if the amount is small. A simple system can make your salary last longer.' }}
-      SHORT_LANGUAGE: ${{ github.event.inputs.language || 'en-IN' }}
-      SHORT_FILENAME: ${{ github.event.inputs.filename || 'salary-month-end' }}
+      SHORT_HEADLINE: ${{ github.event.inputs.headline }}
+      SHORT_SCRIPT: ${{ github.event.inputs.script }}
+      SHORT_LANGUAGE: ${{ github.event.inputs.language }}
+      SHORT_FILENAME: ${{ github.event.inputs.filename }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,7 +49,21 @@ jobs:
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core
           python -m pip install --upgrade pip
           python -m pip install pillow
+      - name: Set defaults for repository smoke test
+        shell: bash
+        run: |
+          if [ -z "$SHORT_HEADLINE" ]; then echo "SHORT_HEADLINE=Why Your Salary Disappears Before Month-End" >> "$GITHUB_ENV"; fi
+          if [ -z "$SHORT_LANGUAGE" ]; then echo "SHORT_LANGUAGE=en-IN" >> "$GITHUB_ENV"; fi
+          if [ -z "$SHORT_FILENAME" ]; then echo "SHORT_FILENAME=salary-month-end" >> "$GITHUB_ENV"; fi
+          if [ -z "$SHORT_SCRIPT" ]; then
+            {
+              echo "SHORT_SCRIPT<<FINANCE_SCRIPT_EOF"
+              cat video-engine/sample-script.txt
+              echo "FINANCE_SCRIPT_EOF"
+            } >> "$GITHUB_ENV"
+          fi
       - name: Render narrated vertical MP4
+        shell: bash
         run: |
           python video-engine/render_short.py --headline "$SHORT_HEADLINE" --script "$SHORT_SCRIPT" --language "$SHORT_LANGUAGE" --output "output/$SHORT_FILENAME.mp4"
       - name: Upload finished video
