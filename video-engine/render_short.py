@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render a narrated, animated 9:16 finance Short with local open-source tools."""
-import argparse, json, math, os, re, subprocess, textwrap
+import argparse, json, math, os, re, subprocess, textwrap, wave
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -46,11 +46,22 @@ def sentence_chunks(text):
     return chunks
 
 def make_voice(text, lang, out):
+    model=os.environ.get("PIPER_MODEL","").strip()
+    if model and Path(model).exists():
+        try:
+            from piper import PiperVoice
+            voice=PiperVoice.load(model)
+            with wave.open(str(out),"wb") as wav_file:
+                voice.synthesize_wav(text,wav_file)
+            return "Piper neural TTS (offline)"
+        except Exception as exc:
+            print(f"Piper voice unavailable; falling back to eSpeak NG: {exc}")
     voice = "hi" if lang.lower().startswith("hi") else "en-in"
     cmd=["espeak-ng","-v",voice,"-s","158","-a","175","-w",str(out),text]
     try: run(cmd)
     except subprocess.CalledProcessError:
         run(["espeak-ng","-v","en","-s","158","-a","175","-w",str(out),text])
+    return "eSpeak NG (offline fallback)"
 
 def main():
     ap=argparse.ArgumentParser()
@@ -66,7 +77,7 @@ def main():
         raise SystemExit("Provide --script or --script-file.")
     if len(text)<30: raise SystemExit("Script is too short; provide a complete narration.")
     if len(text)>5000: raise SystemExit("Script exceeds 5,000 characters.")
-    audio=OUT/"voice.wav"; make_voice(text,args.language,audio)
+    audio=OUT/"voice.wav"; voice_engine=make_voice(text,args.language,audio)
     probe=subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(audio)],text=True)
     duration=float(probe.strip()); total=math.ceil(duration*FPS)
     chunks=sentence_chunks(text)
@@ -119,7 +130,7 @@ def main():
          "-vf","scale=1080:1920:flags=lanczos,format=yuv420p","-c:v","libx264","-preset","ultrafast",
          "-crf","22","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(output)])
     meta={"file":str(output),"duration_seconds":round(duration,2),"resolution":"1080x1920",
-          "fps":FPS,"voice_engine":"espeak-ng (offline)","language":args.language,
+          "fps":FPS,"voice_engine":voice_engine,"language":args.language,
           "caption_segments":len(chunks)}
     (OUT/"render-report.json").write_text(json.dumps(meta,indent=2))
     print(json.dumps(meta,indent=2))
