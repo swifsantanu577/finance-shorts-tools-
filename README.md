@@ -59,3 +59,37 @@ The repository now includes `video-engine/render_short.py` and a GitHub Actions 
 To use it, open **GitHub → Actions → Render Finance Short → Run workflow**, enter a headline, narration script and language, then download the MP4 from the completed run's Artifacts section.
 
 **Known limitation:** eSpeak NG is a basic synthetic voice and is not the natural-sounding Kokoro voice we want for final production. This first renderer is a functional prototype; Hindi pronunciation, timing, visual quality and runtime still need validation. It does not yet connect automatically to Make/Sheets, the approval queue, or YouTube publishing. Do not treat it as production-ready until a successful MP4 artifact has been inspected.
+
+
+## Automated cloud rendering and approval-gated upload
+
+The repository now includes:
+- `.github/workflows/render-short.yml`: manual, push-smoke-test, and Make-triggered rendering.
+- `video-engine/prepare_inputs.py`: accepts structured JSON drafts from Make and applies the quality gate.
+- `video-engine/render_short.py`: generates animated 9:16 scenes, timed captions, neural voiceover and H.264/AAC MP4.
+- `.github/workflows/approve-and-upload.yml`: downloads a reviewed render and sends it to the Make upload webhook only when the approval input is explicitly `APPROVE`. `TEST` is a non-publishing webhook test mode.
+
+### One-time GitHub trigger permission
+
+The Make GitHub OAuth connection does not have the repository permission needed to dispatch Actions. The intended replacement is a fine-grained GitHub PAT stored in a Make HTTP API-key connection (never paste the token into this repository or into chat).
+
+Grant access only to this repository:
+- Actions: Read and write
+- Contents: Read-only
+- Metadata: Read-only
+
+Use the token as a Bearer token in the HTTP connection's Authorization header. The Make scenario will call the GitHub workflow-dispatch endpoint.
+
+### One-time upload webhook
+
+Create a GitHub repository Actions secret named `MAKE_UPLOAD_WEBHOOK` containing the Make webhook URL. The upload workflow's default choice is `TEST`; choose `APPROVE` only after reviewing the MP4 artifact. Choose `public`, `unlisted`, or `private` visibility. The Make webhook must be configured with the YouTube upload module before actual publishing is enabled.
+
+### Voice model notes
+
+- Indian English: Piper with the Spicor English-India voice model (AGPL-3.0 model licence).
+- Hindi: Piper with the Priyamvada Hindi voice model (see the model's own licence metadata).
+- eSpeak NG is retained as a fallback if the selected Piper model cannot load.
+
+The first neural-voice sample is a 38-second 1080×1920 MP4. Voice model licences and redistribution terms should be reviewed before monetised production; the model weights are downloaded at workflow runtime and are not committed to this repository.
+
+No upload is performed merely by rendering. Public YouTube upload requires the explicit `APPROVE` action in the approval workflow.
