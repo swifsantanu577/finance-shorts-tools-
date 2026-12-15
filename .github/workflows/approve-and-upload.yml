@@ -71,13 +71,13 @@ jobs:
           PRIVACY_STATUS: ${{ inputs.privacy_status }}
           RENDER_RUN_ID: ${{ inputs.render_run_id }}
         run: |
-          curl --fail --show-error --location --retry 2 "$MAKE_UPLOAD_WEBHOOK" \\
-            -F "file=@$VIDEO_PATH;type=video/mp4" \\
-            -F "title=$VIDEO_TITLE" \\
-            -F "description=$VIDEO_DESCRIPTION" \\
-            -F "privacyStatus=$PRIVACY_STATUS" \\
-            -F "categoryId=27" \\
-            -F "selfDeclaredMadeForKids=false" \\
-            -F "containsSyntheticMedia=false" \\
-            -F "sheetRow=$SHEET_ROW" \\
+          curl --fail --show-error --location --retry 2 "$MAKE_UPLOAD_WEBHOOK" \
+            -F "file=@$VIDEO_PATH;type=video/mp4" \
+            -F "title=$VIDEO_TITLE" \
+            -F "description=$VIDEO_DESCRIPTION" \
+            -F "privacyStatus=$PRIVACY_STATUS" \
+            -F "categoryId=27" \
+            -F "selfDeclaredMadeForKids=false" \
+            -F "containsSyntheticMedia=false" \
+            -F "sheetRow=$SHEET_ROW" \
             -F "renderRunId=$RENDER_RUN_ID"
