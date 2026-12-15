@@ -53,7 +53,7 @@ def make_voice(text, lang, out):
 
 def main():
     ap=argparse.ArgumentParser()
-    ap.add_argument("--script",required=True); ap.add_argument("--headline",required=True)
+    ap.add_argument("--script"); ap.add_argument("--script-file"); ap.add_argument("--headline",required=True)
     ap.add_argument("--language",default="en-IN"); ap.add_argument("--output",default="output/finance-short.mp4")
     args=ap.parse_args()
     OUT.mkdir(exist_ok=True); FRAMES.mkdir(parents=True,exist_ok=True)
