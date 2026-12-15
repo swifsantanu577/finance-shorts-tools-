@@ -57,7 +57,12 @@ def main():
     ap.add_argument("--language",default="en-IN"); ap.add_argument("--output",default="output/finance-short.mp4")
     args=ap.parse_args()
     OUT.mkdir(exist_ok=True); FRAMES.mkdir(parents=True,exist_ok=True)
-    text=args.script.strip()
+    if args.script_file:
+        text=Path(args.script_file).read_text(encoding="utf-8").strip()
+    elif args.script:
+        text=args.script.strip()
+    else:
+        raise SystemExit("Provide --script or --script-file.")
     if len(text)<30: raise SystemExit("Script is too short; provide a complete narration.")
     if len(text)>5000: raise SystemExit("Script exceeds 5,000 characters.")
     audio=OUT/"voice.wav"; make_voice(text,args.language,audio)
@@ -69,15 +74,14 @@ def main():
     for c,w in zip(chunks,weights):
         start=cursor; cursor += duration*w/total_words; boundaries.append((start,cursor,c))
     hindi=args.language.lower().startswith("hi")
+    background=Image.new("RGB",(W,H)); bgd=ImageDraw.Draw(background)
+    for y in range(H):
+        q=y/H
+        bgd.line((0,y,W,y),fill=(int(12+20*q),int(27-8*q),int(48+25*q)))
     for i in range(total):
         t=i/FPS; scene_idx=next((j for j,(a,b,_) in enumerate(boundaries) if a<=t<b),len(boundaries)-1)
         caption=boundaries[scene_idx][2]
-        im=Image.new("RGB",(W,H)); px=im.load()
-        # Deep blue/purple gradient, calculated once per row.
-        for y in range(H):
-            q=y/H
-            col=(int(12+20*q),int(27-8*q),int(48+25*q))
-            for x in range(W): px[x,y]=col
+        im=background.copy()
         d=ImageDraw.Draw(im,"RGBA")
         # Decorative moving rings and a floating coin.
         cx=int(570+28*math.sin(t*1.5)); cy=int(260+22*math.cos(t*1.2))
