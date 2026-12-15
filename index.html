@@ -45,6 +45,19 @@ button.recording{background:#ff8b8b;color:#351010}
 <div class="actions"><button class="secondary" id="download">Download script (.txt)</button><button class="secondary" id="copy">Copy script</button></div>
 </section>
 <section class="panel">
+<section class="panel">
+<h2>Make a Short video (free, on this phone)</h2>
+<p class="small">Record your own narration, then combine it with animated vertical visuals and timed captions. The video is created in this browser and downloaded as WebM. Read the approved script clearly while recording.</p>
+<label for="headline">On-screen headline</label><input id="headline" maxlength="90" placeholder="Example: 3 salary mistakes costing you money">
+<div class="actions"><button id="recordVoice">● Record narration</button><button class="secondary" id="stopVoice" disabled>Stop recording</button></div>
+<div id="audioStatus" class="small">No narration recorded yet.</div>
+<label for="captionStyle">Caption style</label>
+<select id="captionStyle"><option value="bold">Bold, high contrast</option><option value="minimal">Minimal white captions</option></select>
+<canvas id="videoPreview" class="preview" width="720" height="1280"></canvas>
+<div class="actions"><button id="makeVideo" disabled>Create &amp; download Short (.webm)</button></div>
+<div id="videoStatus" class="small" role="status">Record narration first. Video generation happens on this device.</div>
+<p class="small">Tip: use headphones and record in a quiet room. This creates a simple captioned visual Short, not stock footage or AI-generated scenes. Preview the downloaded video before publishing.</p>
+</section>
 <h2>Important limitations</h2>
 <ul class="small">
 <li>Voice options come from Android/Chrome and may differ by device. Download/install Hindi or English voices in your device's text-to-speech settings if needed.</li>
