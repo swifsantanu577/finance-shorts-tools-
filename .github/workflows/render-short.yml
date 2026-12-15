@@ -24,6 +24,18 @@ on:
         required: true
         default: salary-month-end
         type: string
+      description:
+        description: YouTube description
+        required: false
+        type: string
+      sources:
+        description: Source names and URLs, if applicable
+        required: false
+        type: string
+      sheet_row:
+        description: Approval queue row number (optional)
+        required: false
+        type: string
   push:
     paths:
       - "video-engine/**"
@@ -40,6 +52,9 @@ jobs:
       SHORT_SCRIPT: ${{ github.event.inputs.script }}
       SHORT_LANGUAGE: ${{ github.event.inputs.language }}
       SHORT_FILENAME: ${{ github.event.inputs.filename }}
+      SHORT_DESCRIPTION: ${{ github.event.inputs.description }}
+      SHORT_SOURCES: ${{ github.event.inputs.sources }}
+      SHORT_SHEET_ROW: ${{ github.event.inputs.sheet_row }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -68,6 +83,14 @@ jobs:
           echo "RENDER_HEADLINE=$HEADLINE" >> "$GITHUB_ENV"
           echo "RENDER_LANGUAGE=$LANGUAGE" >> "$GITHUB_ENV"
           echo "RENDER_FILENAME=$FILENAME" >> "$GITHUB_ENV"
+          DESCRIPTION="${SHORT_DESCRIPTION:-Finance education for India. For educational purposes only; not personalised investment advice.}"
+          SOURCES="${SHORT_SOURCES:-}"
+          SHEET_ROW="${SHORT_SHEET_ROW:-}"
+          {
+            echo "RENDER_DESCRIPTION=$DESCRIPTION"
+            echo "RENDER_SOURCES=$SOURCES"
+            echo "RENDER_SHEET_ROW=$SHEET_ROW"
+          } >> "$GITHUB_ENV"
       - name: Download Indian voice model
         shell: bash
         run: |
@@ -86,7 +109,7 @@ jobs:
       - name: Render narrated vertical MP4
         shell: bash
         run: |
-          python video-engine/render_short.py --headline "$RENDER_HEADLINE" --script-file output-script.txt --language "$RENDER_LANGUAGE" --output "output/$RENDER_FILENAME.mp4"
+          python video-engine/render_short.py --headline "$RENDER_HEADLINE" --script-file output-script.txt --language "$RENDER_LANGUAGE" --description "$RENDER_DESCRIPTION" --sources "$RENDER_SOURCES" --sheet-row "$RENDER_SHEET_ROW" --output "output/$RENDER_FILENAME.mp4"
       - name: Upload finished video
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
