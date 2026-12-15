@@ -103,6 +103,7 @@ jobs:
           else
             MODEL="$RUNNER_TEMP/finance-voices/en_IN-spicor-medium.onnx"
             curl --fail --location --retry 3 "https://huggingface.co/navgurukul-ai-labs/text-to-speech-en-IN-piper/resolve/19eeb5adc69494c31f8d28337734e752962406f2/en_IN-dataset%3Dspicor-english-base%3Dljspeech-epochs%3D1089.onnx" -o "$MODEL"
+            curl --fail --location --retry 3 "https://huggingface.co/navgurukul-ai-labs/text-to-speech-en-IN-piper/resolve/19eeb5adc69494c31f8d28337734e752962406f2/en_IN-dataset%3Dspicor-english-base%3Dljspeech-epochs%3D1089.onnx.json" -o "$MODEL.json"
             echo "e19debae94b70ecc9d22603820373c4dc9bfceb4de8675e1138d2072fca11494  $MODEL" | sha256sum --check
           fi
           echo "PIPER_MODEL=$MODEL" >> "$GITHUB_ENV"
