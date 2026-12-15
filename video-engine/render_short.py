@@ -66,7 +66,7 @@ def make_voice(text, lang, out):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--script"); ap.add_argument("--script-file"); ap.add_argument("--headline",required=True)
-    ap.add_argument("--language",default="en-IN"); ap.add_argument("--output",default="output/finance-short.mp4")
+    ap.add_argument("--language",default="en-IN"); ap.add_argument("--description",default="Finance education for India. For educational purposes only; not personalised investment advice."); ap.add_argument("--sources",default=""); ap.add_argument("--sheet-row",default=""); ap.add_argument("--output",default="output/finance-short.mp4")
     args=ap.parse_args()
     OUT.mkdir(exist_ok=True); FRAMES.mkdir(parents=True,exist_ok=True)
     if args.script_file:
@@ -129,7 +129,7 @@ def main():
     run(["ffmpeg","-y","-framerate",str(FPS),"-i",str(FRAMES/"%06d.png"),"-i",str(audio),
          "-vf","scale=1080:1920:flags=lanczos,format=yuv420p","-c:v","libx264","-preset","ultrafast",
          "-crf","22","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(output)])
-    meta={"file":str(output),"duration_seconds":round(duration,2),"resolution":"1080x1920",
+    meta={"file":str(output),"headline":args.headline,"description":args.description,"sources":args.sources,"sheet_row":args.sheet_row,"duration_seconds":round(duration,2),"resolution":"1080x1920",
           "fps":FPS,"voice_engine":voice_engine,"language":args.language,
           "caption_segments":len(chunks)}
     (OUT/"render-report.json").write_text(json.dumps(meta,indent=2))
