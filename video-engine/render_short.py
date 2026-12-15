@@ -33,15 +33,16 @@ def wrap(draw, text, fnt, max_width):
 def fit_lines(draw, text, size, max_width, hindi=False, bold=True):
     f=font(size,hindi,bold)
     lines=wrap(draw,text,f,max_width)
-    while len(lines)>4 and size>30:
+    while len(lines)>3 and size>30:
         size-=3; f=font(size,hindi,bold); lines=wrap(draw,text,f,max_width)
     return f,lines
 
 def sentence_chunks(text):
-    chunks=re.split(r'(?<=[.!?।])\s+', text.strip())
-    chunks=[x.strip() for x in chunks if x.strip()]
-    if len(chunks)<3:
-        words=text.split(); chunks=[" ".join(words[i:i+7]) for i in range(0,len(words),7)]
+    sentences=[x.strip() for x in re.split(r'(?<=[.!?।])\s+', text.strip()) if x.strip()]
+    chunks=[]
+    for sentence in sentences:
+        words=sentence.split()
+        chunks.extend(" ".join(words[i:i+7]) for i in range(0,len(words),7))
     return chunks
 
 def make_voice(text, lang, out):
@@ -84,10 +85,10 @@ def main():
         im=background.copy()
         d=ImageDraw.Draw(im,"RGBA")
         # Decorative moving rings and a floating coin.
-        cx=int(570+28*math.sin(t*1.5)); cy=int(260+22*math.cos(t*1.2))
-        d.ellipse((cx-118,cy-118,cx+118,cy+118),fill=(104,213,181,20),outline=(104,213,181,90),width=4)
-        d.ellipse((cx-72,cy-72,cx+72,cy+72),fill=(104,213,181,35),outline=(143,240,209,180),width=5)
-        coin=font(76,False,True); d.text((cx-30,cy-55),"₹",font=coin,fill=(143,240,209,255))
+        cx=int(600+18*math.sin(t*1.5)); cy=int(565+16*math.cos(t*1.2))
+        d.ellipse((cx-92,cy-92,cx+92,cy+92),fill=(104,213,181,20),outline=(104,213,181,90),width=4)
+        d.ellipse((cx-58,cy-58,cx+58,cy+58),fill=(104,213,181,35),outline=(143,240,209,180),width=5)
+        coin=font(62,False,True); d.text((cx-24,cy-44),"₹",font=coin,fill=(143,240,209,255))
         # Brand label and headline.
         d.rounded_rectangle((42,52,390,104),radius=22,fill=(104,213,181,32),outline=(104,213,181,120),width=2)
         d.text((62,63),"MONEY MINUTE  /  INDIA",font=font(23,False,True),fill=(143,240,209,255))
@@ -103,7 +104,7 @@ def main():
             d.rounded_rectangle((x,base-height,x+58,base),radius=15,fill=(104,213,181,170 if j==scene_idx%5 else 95))
         # Caption panel.
         d.rounded_rectangle((38,850,682,1110),radius=30,fill=(5,12,25,220),outline=(104,213,181,170),width=3)
-        cf,cl=fit_lines(d,caption,43,570,hindi,True)
+        cf,cl=fit_lines(d,caption,39,570,hindi,True)
         cy2=900
         for line in cl:
             box=d.textbbox((0,0),line,font=cf); tw=box[2]-box[0]
