@@ -1,0 +1,81 @@
+name: Approve and Upload Finance Short
+on:
+  workflow_dispatch:
+    inputs:
+      render_run_id:
+        description: GitHub Actions run ID of the video you reviewed
+        required: true
+        type: string
+      approval:
+        description: Explicitly approve the reviewed video for YouTube upload
+        required: true
+        default: REJECT
+        type: choice
+        options:
+          - REJECT
+          - APPROVE
+      privacy_status:
+        description: YouTube visibility after upload
+        required: true
+        default: public
+        type: choice
+        options:
+          - public
+          - unlisted
+          - private
+permissions:
+  actions: read
+  contents: read
+jobs:
+  upload:
+    if: ${{ inputs.approval == 'APPROVE' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the reviewed render artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RENDER_RUN_ID: ${{ inputs.render_run_id }}
+        run: |
+          gh run download "$RENDER_RUN_ID" --repo "$GITHUB_REPOSITORY" --name finance-short-mp4 --dir reviewed-video
+          VIDEO="$(find reviewed-video -type f -name '*.mp4' -print -quit)"
+          REPORT="$(find reviewed-video -type f -name 'render-report.json' -print -quit)"
+          test -n "$VIDEO" && test -n "$REPORT"
+          echo "VIDEO_PATH=$VIDEO" >> "$GITHUB_ENV"
+          echo "REPORT_PATH=$REPORT" >> "$GITHUB_ENV"
+      - name: Prepare YouTube metadata
+        run: |
+          python - <<'PY'
+          import json, os
+          report=json.load(open(os.environ["REPORT_PATH"], encoding="utf-8"))
+          title=report.get("headline") or "Finance Short"
+          description=report.get("description") or "Finance education for India. For educational purposes only; not personalised investment advice."
+          sources=report.get("sources","")
+          if sources:
+              description += "\\n\\nSources:\\n" + sources
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as f:
+              f.write("VIDEO_TITLE="+title.replace("\\n"," ").strip()+"\\n")
+              f.write("VIDEO_DESCRIPTION="+description.replace("\\r","").replace("\\n","\\n")+"\\n")
+              f.write("SHEET_ROW="+str(report.get("sheet_row",""))+"\\n")
+          PY
+      - name: Require upload webhook secret
+        run: |
+          if [ -z "${{ secrets.MAKE_UPLOAD_WEBHOOK }}" ]; then
+            echo "Missing repository secret MAKE_UPLOAD_WEBHOOK. Add the Make webhook URL in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+      - name: Send approved MP4 to Make for YouTube upload
+        env:
+          MAKE_UPLOAD_WEBHOOK: ${{ secrets.MAKE_UPLOAD_WEBHOOK }}
+          PRIVACY_STATUS: ${{ inputs.privacy_status }}
+          RENDER_RUN_ID: ${{ inputs.render_run_id }}
+        run: |
+          curl --fail --show-error --location --retry 2 "$MAKE_UPLOAD_WEBHOOK" \\
+            -F "file=@$VIDEO_PATH;type=video/mp4" \\
+            -F "title=$VIDEO_TITLE" \\
+            -F "description=$VIDEO_DESCRIPTION" \\
+            -F "privacyStatus=$PRIVACY_STATUS" \\
+            -F "categoryId=27" \\
+            -F "selfDeclaredMadeForKids=false" \\
+            -F "containsSyntheticMedia=false" \\
+            -F "sheetRow=$SHEET_ROW" \\
+            -F "renderRunId=$RENDER_RUN_ID"
