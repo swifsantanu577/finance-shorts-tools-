@@ -75,6 +75,7 @@ jobs:
           if [ "$RENDER_LANGUAGE" = "hi-IN" ]; then
             MODEL="$RUNNER_TEMP/finance-voices/hi_IN-priyamvada-medium.onnx"
             curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx" -o "$MODEL"
+            curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx.json" -o "$MODEL.json"
             echo "aa63bcf2cd493b55a450f280e23cf77f03afc9af7015e6e5acd43b652f166c88  $MODEL" | sha256sum --check
           else
             MODEL="$RUNNER_TEMP/finance-voices/en_IN-spicor-medium.onnx"
