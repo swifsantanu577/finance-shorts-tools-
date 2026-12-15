@@ -44,3 +44,18 @@ The workflow in .github/workflows/pages.yml deploys the repository root to GitHu
 4. Keep human approval before every public upload.
 
 No video is published automatically by this repository.
+
+
+## Automated MP4 renderer (new prototype)
+
+The repository now includes `video-engine/render_short.py` and a GitHub Actions workflow at `.github/workflows/render-short.yml`.
+
+- Renders a 9:16, 1080×1920 H.264/AAC MP4.
+- Creates original animated finance-themed graphics, moving chart bars, headline and sentence captions.
+- Generates narration offline with eSpeak NG (Hindi or Indian English voice selection).
+- Does not require a paid API key or stock-footage subscription.
+- Workflow artifact name: `finance-short-mp4`.
+
+To use it, open **GitHub → Actions → Render Finance Short → Run workflow**, enter a headline, narration script and language, then download the MP4 from the completed run's Artifacts section.
+
+**Known limitation:** eSpeak NG is a basic synthetic voice and is not the natural-sounding Kokoro voice we want for final production. This first renderer is a functional prototype; Hindi pronunciation, timing, visual quality and runtime still need validation. It does not yet connect automatically to Make/Sheets, the approval queue, or YouTube publishing. Do not treat it as production-ready until a successful MP4 artifact has been inspected.
