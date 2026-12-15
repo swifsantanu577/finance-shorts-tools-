@@ -9,9 +9,10 @@ on:
       approval:
         description: Explicitly approve the reviewed video for YouTube upload
         required: true
-        default: REJECT
+        default: TEST
         type: choice
         options:
+          - TEST
           - REJECT
           - APPROVE
       privacy_status:
@@ -28,7 +29,7 @@ permissions:
   contents: read
 jobs:
   upload:
-    if: ${{ inputs.approval == 'APPROVE' }}
+    if: ${{ inputs.approval == 'APPROVE' || inputs.approval == 'TEST' }}
     runs-on: ubuntu-latest
     steps:
       - name: Download the reviewed render artifact
@@ -70,6 +71,7 @@ jobs:
           MAKE_UPLOAD_WEBHOOK: ${{ secrets.MAKE_UPLOAD_WEBHOOK }}
           PRIVACY_STATUS: ${{ inputs.privacy_status }}
           RENDER_RUN_ID: ${{ inputs.render_run_id }}
+          TEST_ONLY: ${{ inputs.approval == 'TEST' }}
         run: |
           curl --fail --show-error --location --retry 2 "$MAKE_UPLOAD_WEBHOOK" \
             -F "file=@$VIDEO_PATH;type=video/mp4" \
@@ -80,4 +82,5 @@ jobs:
             -F "selfDeclaredMadeForKids=false" \
             -F "containsSyntheticMedia=false" \
             -F "sheetRow=$SHEET_ROW" \
-            -F "renderRunId=$RENDER_RUN_ID"
+            -F "renderRunId=$RENDER_RUN_ID" \
+            -F "testOnly=$TEST_ONLY"
