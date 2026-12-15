@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Finance Shorts — Narration Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#29384e;--muted:#9fb0c7;--text:#f4f7fb;--accent:#68d5b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 48px}.tag{color:var(--accent);font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(1.8rem,6vw,2.5rem);line-height:1.1;margin:.5rem 0}p{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0}
+label{display:block;font-weight:650;margin:12px 0 6px}textarea,select,input{width:100%;background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+textarea{min-height:220px;resize:vertical}button{border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#06251d}
+button.secondary{background:#26364d;color:var(--text)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.small{font-size:.88rem;color:var(--muted)}#status{padding:10px 12px;border-radius:10px;background:#0d1727;color:var(--accent);min-height:42px;margin-top:12px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.panel{padding:14px}}
+</style>
+</head>
+<body><main>
+<div class="tag">Zero-cost creator toolkit</div>
+<h1>Finance Shorts<br>Narration Studio</h1>
+<p>Prepare and preview a natural-sounding voiceover for your India-focused finance Shorts. Speech runs through voices available on this device; your script stays in this browser.</p>
+<section class="panel">
+<label for="script">Voiceover script</label>
+<textarea id="script" maxlength="5000" placeholder="Paste an approved 35–55 second script here…"></textarea>
+<div class="small"><span id="count">0</span>/5,000 characters · Aim for roughly 80–125 spoken words.</div>
+<div class="grid">
+<div><label for="lang">Voice language</label><select id="lang"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="en-GB">English (UK fallback)</option></select></div>
+<div><label for="voice">Available device voice</label><select id="voice"><option value="">Loading voices…</option></select></div>
+<div><label for="rate">Speaking speed: <span id="rateval">1.0×</span></label><input id="rate" type="range" min=".75" max="1.2" step=".05" value="1"></div>
+<div><label for="pitch">Pitch: <span id="pitchval">1.0</span></label><input id="pitch" type="range" min=".8" max="1.2" step=".05" value="1"></div>
+</div>
+<div class="actions"><button id="speak">▶ Preview voice</button><button class="secondary" id="pause">Pause</button><button class="secondary" id="resume">Resume</button><button class="secondary" id="stop">Stop</button></div>
+<div id="status" role="status" aria-live="polite">Ready. Paste a script and choose a voice.</div>
+</section>
+<section class="panel">
+<h2>Save your approved script</h2>
+<p class="small">This downloads a text file only. It does not create an MP3/WAV audio file or send anything to Make.</p>
+<div class="actions"><button class="secondary" id="download">Download script (.txt)</button><button class="secondary" id="copy">Copy script</button></div>
+</section>
+<section class="panel">
+<h2>Important limitations</h2>
+<ul class="small">
+<li>Voice options come from Android/Chrome and may differ by device. Download/install Hindi or English voices in your device's text-to-speech settings if needed.</li>
+<li>Playback is a preview. Browser speech synthesis does not provide a dependable downloadable audio file.</li>
+<li>Do not publish financial claims until their facts and sources have been checked.</li>
+<li>No video is uploaded or published by this page.</li>
+</ul>
+</section>
+<footer class="small">Finance Shorts Tools · Runs locally in your browser · No account or API key required</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const script=$('script'),lang=$('lang'),voice=$('voice'),status=$('status');
+let voices=[];
+function refreshVoices(){
+ if(!('speechSynthesis'in window)){status.textContent='Speech preview is not supported in this browser. Try current Chrome on Android.';return}
+ voices=speechSynthesis.getVoices();
+ const matching=voices.filter(v=>v.lang.toLowerCase().startsWith(lang.value.toLowerCase().slice(0,2)));
+ voice.innerHTML='';
+ const list=matching.length?matching:voices;
+ list.forEach(v=>{const o=document.createElement('option');o.value=voices.indexOf(v);o.textContent=v.name+' ('+v.lang+')';voice.appendChild(o)});
+ if(!list.length){const o=document.createElement('option');o.textContent='No device voices found';voice.appendChild(o)}
+}
+if('speechSynthesis'in window){speechSynthesis.onvoiceschanged=refreshVoices;refreshVoices();setTimeout(refreshVoices,700)}
+lang.addEventListener('change',refreshVoices);
+script.addEventListener('input',()=> $('count').textContent=script.value.length);
+$('rate').addEventListener('input',e=>$('rateval').textContent=Number(e.target.value).toFixed(2)+'×');
+$('pitch').addEventListener('input',e=>$('pitchval').textContent=Number(e.target.value).toFixed(2));
+$('speak').onclick=()=>{
+ const text=script.value.trim();if(!text){status.textContent='Paste your script first.';return}
+ if(!('speechSynthesis'in window)){status.textContent='Speech preview is unavailable in this browser.';return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang.value;u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);
+ const v=voices[Number(voice.value)];if(v)u.voice=v;
+ u.onstart=()=>status.textContent='Playing preview…';u.onend=()=>status.textContent='Preview finished.';u.onerror=e=>status.textContent='Speech preview error: '+e.error;
+ speechSynthesis.speak(u);
+};
+$('pause').onclick=()=>{speechSynthesis.pause();status.textContent='Paused.'};
+$('resume').onclick=()=>{speechSynthesis.resume();status.textContent='Resumed.'};
+$('stop').onclick=()=>{speechSynthesis.cancel();status.textContent='Stopped.'};
+$('download').onclick=()=>{const blob=new Blob([script.value],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finance-short-script.txt';a.click();URL.revokeObjectURL(a.href)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(script.value);status.textContent='Script copied.'}catch(e){status.textContent='Copy unavailable. Select and copy the script manually.'}};
+</script></body></html>
