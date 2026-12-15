@@ -16,6 +16,9 @@ textarea{min-height:220px;resize:vertical}button{border:0;border-radius:10px;pad
 button.secondary{background:#26364d;color:var(--text)}button:disabled{opacity:.45;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .small{font-size:.88rem;color:var(--muted)}#status{padding:10px 12px;border-radius:10px;background:#0d1727;color:var(--accent);min-height:42px;margin-top:12px}
+
+.preview{width:100%;max-width:320px;aspect-ratio:9/16;background:#111827;border:1px solid var(--line);border-radius:14px;display:block;margin:12px auto}
+button.recording{background:#ff8b8b;color:#351010}
 @media(max-width:520px){.grid{grid-template-columns:1fr}.panel{padding:14px}}
 </style>
 </head>
@@ -82,5 +85,71 @@ $('pause').onclick=()=>{speechSynthesis.pause();status.textContent='Paused.'};
 $('resume').onclick=()=>{speechSynthesis.resume();status.textContent='Resumed.'};
 $('stop').onclick=()=>{speechSynthesis.cancel();status.textContent='Stopped.'};
 $('download').onclick=()=>{const blob=new Blob([script.value],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finance-short-script.txt';a.click();URL.revokeObjectURL(a.href)};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(script.value);status.textContent='Script copied.'}catch(e){status.textContent='Copy unavailable. Select and copy the script manually.'}};
+
+let micRecorder=null,micChunks=[],voiceBlob=null,recordStarted=0,recordTimer=null;
+const recordBtn=$('recordVoice'),stopBtn=$('stopVoice'),makeBtn=$('makeVideo'),audioStatus=$('audioStatus'),videoStatus=$('videoStatus');
+recordBtn.onclick=async()=>{
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  micChunks=[];micRecorder=new MediaRecorder(stream);
+  micRecorder.ondataavailable=e=>{if(e.data.size)micChunks.push(e.data)};
+  micRecorder.onstop=()=>{voiceBlob=new Blob(micChunks,{type:micRecorder.mimeType||'audio/webm'});stream.getTracks().forEach(t=>t.stop());audioStatus.textContent='Narration recorded ('+Math.round(voiceBlob.size/1024)+' KB). Ready to build video.';makeBtn.disabled=false;};
+  micRecorder.start();recordStarted=Date.now();recordBtn.disabled=true;recordBtn.classList.add('recording');stopBtn.disabled=false;audioStatus.textContent='Recording… read your script at a steady pace.';
+ }catch(e){audioStatus.textContent='Microphone permission/device error: '+e.message;}
+};
+stopBtn.onclick=()=>{if(micRecorder&&micRecorder.state==='recording'){micRecorder.stop();recordBtn.disabled=false;recordBtn.classList.remove('recording');stopBtn.disabled=true;}};
+function splitCaptions(text){
+ const words=text.trim().split(/\s+/).filter(Boolean),chunks=[];
+ for(let i=0;i<words.length;i+=6)chunks.push(words.slice(i,i+6).join(' '));
+ return chunks.length?chunks:['Your money. Your choices.'];
+}
+function drawFrame(ctx,canvas,headline,captions,index,progress,style){
+ const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+ const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#102b3c');g.addColorStop(.55,'#152238');g.addColorStop(1,'#251b38');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='rgba(104,213,181,.12)';ctx.beginPath();ctx.arc(w*.82,h*.18,180,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#68d5b5';ctx.font='bold 26px system-ui';ctx.fillText('MONEY MINUTE • INDIA',52,86);
+ ctx.fillStyle='#fff';ctx.font='bold 58px system-ui';wrapText(ctx,headline||'SMARTER MONEY MOVES',52,220,w-104,72);
+ ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(52,h-390,w-104,220);
+ ctx.textAlign='center';ctx.fillStyle=style==='minimal'?'#fff':'#8ff0d1';ctx.font='bold 48px system-ui';wrapText(ctx,captions[index]||'',w/2,h-300,w-130,62);
+ ctx.textAlign='left';ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='24px system-ui';ctx.fillText('SAVE • SHARE • LEARN',52,h-90);
+ ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(52,h-48,w-104,8);ctx.fillStyle='#68d5b5';ctx.fillRect(52,h-48,(w-104)*Math.max(0,Math.min(1,progress)),8);
+}
+function wrapText(ctx,text,x,y,maxWidth,lineHeight){
+ const words=String(text).split(/\s+/);let line='',yy=y;
+ for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,yy);line=word;yy+=lineHeight}else line=test;}
+ if(line)ctx.fillText(line,x,yy);
+}
+makeBtn.onclick=async()=>{
+ if(!voiceBlob)return;
+ makeBtn.disabled=true;videoStatus.textContent='Preparing vertical video…';
+ try{
+  const audioUrl=URL.createObjectURL(voiceBlob),audio=new Audio(audioUrl);audio.preload='auto';
+  await new Promise((resolve,reject)=>{audio.onloadedmetadata=resolve;audio.onerror=reject;});
+  const duration=audio.duration||Math.max(5,(script.value.trim().split(/\s+/).length/2.4));
+  const canvas=$('videoPreview'),ctx=canvas.getContext('2d'),captions=splitCaptions(script.value);
+  const canvasStream=canvas.captureStream(30),audioCtx=new AudioContext(),source=audioCtx.createMediaElementSource(audio),dest=audioCtx.createMediaStreamDestination();
+  source.connect(dest);source.connect(audioCtx.destination);
+  const stream=new MediaStream([...canvasStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime)throw new Error('This browser does not support WebM video recording. Try updated Chrome.');
+  const chunks=[],rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{
+   const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download='finance-short-'+Date.now()+'.webm';a.click();
+   videoStatus.textContent='Video downloaded. Check playback and caption timing before publishing.';
+   stream.getTracks().forEach(t=>t.stop());audioCtx.close();URL.revokeObjectURL(audioUrl);makeBtn.disabled=false;
+  };
+  let raf;const render=()=>{
+   const elapsed=audio.currentTime,progress=elapsed/duration,idx=Math.min(captions.length-1,Math.floor(progress*captions.length));
+   drawFrame(ctx,canvas,$('headline').value,captions,idx,progress,$('captionStyle').value);
+   if(!audio.paused&&!audio.ended)raf=requestAnimationFrame(render);
+  };
+  drawFrame(ctx,canvas,$('headline').value,captions,0,0,$('captionStyle').value);
+  rec.start();await audioCtx.resume();await audio.play();render();
+  audio.onended=()=>{cancelAnimationFrame(raf);drawFrame(ctx,canvas,$('headline').value,captions,captions.length-1,1,$('captionStyle').value);setTimeout(()=>{if(rec.state==='recording')rec.stop()},500)};
+  videoStatus.textContent='Rendering and recording the Short… keep this page open.';
+ }catch(e){videoStatus.textContent='Could not create video: '+e.message;makeBtn.disabled=false;}
+};
+\n$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(script.value);status.textContent='Script copied.'}catch(e){status.textContent='Copy unavailable. Select and copy the script manually.'}};
 </script></body></html>
