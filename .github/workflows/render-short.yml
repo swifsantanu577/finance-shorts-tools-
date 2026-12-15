@@ -1,5 +1,8 @@
 name: Render Finance Short
 on:
+  repository_dispatch:
+    types:
+      - render_finance_short
   workflow_dispatch:
     inputs:
       draft_json:
@@ -52,14 +55,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SHORT_DRAFT_JSON: ${{ github.event.inputs.draft_json }}
+      SHORT_DRAFT_JSON: ${{ github.event.client_payload.draft_json || github.event.inputs.draft_json }}
       SHORT_HEADLINE: ${{ github.event.inputs.headline }}
       SHORT_SCRIPT: ${{ github.event.inputs.script }}
       SHORT_LANGUAGE: ${{ github.event.inputs.language }}
       SHORT_FILENAME: ${{ github.event.inputs.filename }}
       SHORT_DESCRIPTION: ${{ github.event.inputs.description }}
       SHORT_SOURCES: ${{ github.event.inputs.sources }}
-      SHORT_SHEET_ROW: ${{ github.event.inputs.sheet_row }}
+      SHORT_SHEET_ROW: ${{ github.event.client_payload.sheet_row || github.event.inputs.sheet_row }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
