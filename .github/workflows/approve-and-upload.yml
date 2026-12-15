@@ -51,15 +51,17 @@ jobs:
           description=report.get("description") or "Finance education for India. For educational purposes only; not personalised investment advice."
           sources=report.get("sources","")
           if sources:
-              description += "\\n\\nSources:\\n" + sources
+              description += "\n\nSources:\n" + sources
           with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as f:
-              f.write("VIDEO_TITLE="+title.replace("\\n"," ").strip()+"\\n")
-              f.write("VIDEO_DESCRIPTION="+description.replace("\\r","").replace("\\n","\\n")+"\\n")
-              f.write("SHEET_ROW="+str(report.get("sheet_row",""))+"\\n")
+              f.write("VIDEO_TITLE="+title.replace("\n"," ").strip()+"\n")
+              f.write("VIDEO_DESCRIPTION<<END_FINANCE_DESCRIPTION\n"+description.replace("\r","")+"\nEND_FINANCE_DESCRIPTION\n")
+              f.write("SHEET_ROW="+str(report.get("sheet_row",""))+"\n")
           PY
       - name: Require upload webhook secret
+        env:
+          MAKE_UPLOAD_WEBHOOK: ${{ secrets.MAKE_UPLOAD_WEBHOOK }}
         run: |
-          if [ -z "${{ secrets.MAKE_UPLOAD_WEBHOOK }}" ]; then
+          if [ -z "$MAKE_UPLOAD_WEBHOOK" ]; then
             echo "Missing repository secret MAKE_UPLOAD_WEBHOOK. Add the Make webhook URL in Settings → Secrets and variables → Actions."
             exit 1
           fi
