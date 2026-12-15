@@ -42,7 +42,7 @@ jobs:
       SHORT_FILENAME: ${{ github.event.inputs.filename }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install renderer and offline voice
         run: |
           sudo apt-get update
@@ -67,7 +67,7 @@ jobs:
         run: |
           python video-engine/render_short.py --headline "$SHORT_HEADLINE" --script "$SHORT_SCRIPT" --language "$SHORT_LANGUAGE" --output "output/$SHORT_FILENAME.mp4"
       - name: Upload finished video
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: finance-short-mp4
           path: |
