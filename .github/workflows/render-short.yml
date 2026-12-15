@@ -8,7 +8,7 @@ on:
         default: "Why Your Salary Disappears Before Month-End"
         type: string
       script:
-        description: Complete approved narration script (80–125 words recommended)
+        description: Complete narration script
         required: true
         type: string
       language:
@@ -16,14 +16,16 @@ on:
         required: true
         default: en-IN
         type: choice
-        options:
-          - en-IN
-          - hi-IN
+        options: [en-IN, hi-IN]
       filename:
-        description: Output MP4 filename (without extension)
+        description: Output MP4 filename
         required: true
         default: salary-month-end
         type: string
+  push:
+    paths:
+      - "video-engine/**"
+      - ".github/workflows/render-short.yml"
 permissions:
   contents: read
   actions: read
@@ -31,6 +33,11 @@ jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      SHORT_HEADLINE: ${{ github.event.inputs.headline || 'Why Your Salary Disappears Before Month-End' }}
+      SHORT_SCRIPT: ${{ github.event.inputs.script || 'Your salary arrives, but somehow your account is almost empty before the month ends. The problem may not be your income. It may be the order in which you use it. First, list your fixed bills. Next, set a weekly spending limit for food, travel and shopping. Then move a small amount into savings on payday, before spending begins. Track every payment for seven days. You may discover subscriptions and small purchases quietly draining your money. Start with one change this month: pay yourself first, even if the amount is small. A simple system can make your salary last longer.' }}
+      SHORT_LANGUAGE: ${{ github.event.inputs.language || 'en-IN' }}
+      SHORT_FILENAME: ${{ github.event.inputs.filename || 'salary-month-end' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,7 +49,7 @@ jobs:
           python -m pip install pillow
       - name: Render narrated vertical MP4
         run: |
-          python video-engine/render_short.py --headline "${{ inputs.headline }}" --script "${{ inputs.script }}" --language "${{ inputs.language }}" --output "output/${{ inputs.filename }}.mp4"
+          python video-engine/render_short.py --headline "$SHORT_HEADLINE" --script "$SHORT_SCRIPT" --language "$SHORT_LANGUAGE" --output "output/$SHORT_FILENAME.mp4"
       - name: Upload finished video
         uses: actions/upload-artifact@v4
         with:
