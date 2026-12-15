@@ -11,6 +11,8 @@ def put_env(name, value):
         handle.write(f"{name}<<{delimiter}\n{value}\n{delimiter}\n")
 
 draft_json = os.environ.get("SHORT_DRAFT_JSON", "").strip()
+if not draft_json and os.environ.get("GITHUB_EVENT_NAME") == "push" and Path("video-engine/sample-draft.json").exists():
+    draft_json = Path("video-engine/sample-draft.json").read_text(encoding="utf-8")
 if draft_json:
     draft = json.loads(draft_json)
     if not draft.get("eligible", False):
