@@ -49,6 +49,11 @@ jobs:
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core
           python -m pip install --upgrade pip
           python -m pip install pillow
+          if python -m pip install piper-tts==1.3.0; then
+            echo "PIPER_AVAILABLE=true" >> "$GITHUB_ENV"
+          else
+            echo "Piper install failed; renderer will use eSpeak fallback."
+          fi
       - name: Prepare render inputs
         shell: bash
         run: |
@@ -63,6 +68,20 @@ jobs:
           echo "RENDER_HEADLINE=$HEADLINE" >> "$GITHUB_ENV"
           echo "RENDER_LANGUAGE=$LANGUAGE" >> "$GITHUB_ENV"
           echo "RENDER_FILENAME=$FILENAME" >> "$GITHUB_ENV"
+      - name: Download Indian voice model
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-voices"
+          if [ "$RENDER_LANGUAGE" = "hi-IN" ]; then
+            MODEL="$RUNNER_TEMP/finance-voices/hi_IN-priyamvada-medium.onnx"
+            curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx" -o "$MODEL"
+            echo "aa63bcf2cd493b55a450f280e23cf77f03afc9af7015e6e5acd43b652f166c88  $MODEL" | sha256sum --check
+          else
+            MODEL="$RUNNER_TEMP/finance-voices/en_IN-spicor-medium.onnx"
+            curl --fail --location --retry 3 "https://huggingface.co/navgurukul-ai-labs/text-to-speech-en-IN-piper/resolve/19eeb5adc69494c31f8d28337734e752962406f2/en_IN-dataset%3Dspicor-english-base%3Dljspeech-epochs%3D1089.onnx" -o "$MODEL"
+            echo "e19debae94b70ecc9d22603820373c4dc9bfceb4de8675e1138d2072fca11494  $MODEL" | sha256sum --check
+          fi
+          echo "PIPER_MODEL=$MODEL" >> "$GITHUB_ENV"
       - name: Render narrated vertical MP4
         shell: bash
         run: |
