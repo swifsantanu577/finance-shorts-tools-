@@ -164,5 +164,6 @@ makeBtn.onclick=async()=>{
   videoStatus.textContent='Rendering and recording the Short… keep this page open.';
  }catch(e){videoStatus.textContent='Could not create video: '+e.message;makeBtn.disabled=false;}
 };
-\n$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(script.value);status.textContent='Script copied.'}catch(e){status.textContent='Copy unavailable. Select and copy the script manually.'}};
+
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(script.value);status.textContent='Script copied.'}catch(e){status.textContent='Copy unavailable. Select and copy the script manually.'}};
 </script></body></html>
